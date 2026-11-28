@@ -239,6 +239,16 @@ def login():
         staff_id = request.form.get("staff_id", "").strip().upper()
         password = request.form.get("password", "")
 
+        if not staff_id:
+            flash("Incorrect Staff ID or password.", "error")
+            return render_template("login.html", active_page="login")
+
+        attempt_status = get_attempt_status("login_account", staff_id)
+        if attempt_status and attempt_status[0] >= 5:
+            lock_remaining = start_account_lockout(staff_id)
+            flash("Login temporarily locked. Try again in " + format_lockout_time(lock_remaining) + ".", "error")
+            return render_template("login.html", active_page="login")
+
         lock_remaining = login_lock_remaining(staff_id)
         if lock_remaining:
             flash("Login temporarily locked. Try again in " + format_lockout_time(lock_remaining) + ".", "error")
@@ -255,13 +265,15 @@ def login():
             session["role"] = user["role"]
             session["staff_id"] = user["staff_id"]
             clear_failed_logins(staff_id)
-            flash("Login successful. Welcome, " + user["name"] + ".", "success")
+            flash("Login successful. Welcome back!", "success")
             if user["role"] == "admin":
                 return redirect(url_for("dashboard"))
             return redirect(url_for("my_tickets"))
 
         flash("Incorrect Staff ID or password.", "error")
         record_failed_login(staff_id)
+        remaining_attempts = get_remaining_login_attempts(staff_id)
+        flash("Incorrect Staff ID or password. " + str(remaining_attempts) + " attempt" + ("s" if remaining_attempts != 1 else "") + " remaining.", "error")
 
     return render_template("login.html", active_page="login")
 
@@ -450,18 +462,36 @@ def get_attempt_status(scope, address):
 
 
 def login_lock_remaining(staff_id):
-    """Return remaining seconds if this Staff ID or IP is locked."""
-    address = request.remote_addr or "unknown"
+    """Return remaining lockout seconds for this Staff ID only."""
     normalized_id = staff_id.strip().upper()
-    now = int(time.time())
-
-    account_attempt = get_attempt_status("login_account", normalized_id)
-    ip_attempt = get_attempt_status("login_ip", address)
-
-    for attempt in (account_attempt, ip_attempt):
-        if attempt and attempt[0] >= 5:
-            return max(1, attempt[1] - now)
+    attempt = get_attempt_status("login_account", normalized_id)
+    if attempt and attempt[0] >= 6:
+        return max(1, attempt[1] - int(time.time()))
     return 0
+
+
+def start_account_lockout(staff_id):
+    """Turn the fifth failed attempt into a sixth-attempt 15-minute lockout."""
+    normalized_id = staff_id.strip().upper()
+    reset_at = int(time.time()) + 900
+    connection = get_db()
+    connection.execute(
+        "INSERT INTO security_attempts (scope, address, count, reset_at) VALUES (?, ?, 6, ?) "
+        "ON CONFLICT(scope, address) DO UPDATE SET count = 6, reset_at = excluded.reset_at",
+        ("login_account", normalized_id, reset_at),
+    )
+    connection.commit()
+    connection.close()
+    return 900
+
+
+def get_remaining_login_attempts(staff_id):
+    """Return the number of incorrect attempts still allowed for this Staff ID."""
+    normalized_id = staff_id.strip().upper()
+    attempt = get_attempt_status("login_account", normalized_id)
+    if not attempt:
+        return 5
+    return max(0, 5 - attempt[0])
 
 
 def format_lockout_time(seconds):
@@ -469,26 +499,44 @@ def format_lockout_time(seconds):
     minutes = seconds // 60
     remaining_seconds = seconds % 60
     if minutes:
+        if remaining_seconds:
+            return f"{minutes} minute{'s' if minutes != 1 else ''} {remaining_seconds} second{'s' if remaining_seconds != 1 else ''}"
         return f"{minutes} minute{'s' if minutes != 1 else ''}"
     return f"{remaining_seconds} second{'s' if remaining_seconds != 1 else ''}"
 
 
 def record_failed_login(staff_id):
-    """Record failed login attempts for both the Staff ID and source IP."""
-    address = request.remote_addr or "unknown"
+    """Record a failed attempt for this Staff ID only."""
     normalized_id = staff_id.strip().upper()
-    record_failed_attempt("login_account", 900, normalized_id)
-    record_failed_attempt("login_ip", 900, address)
+    now = int(time.time())
+    connection = get_db()
+    attempt = connection.execute(
+        "SELECT count, reset_at FROM security_attempts WHERE scope = ? AND address = ?",
+        ("login_account", normalized_id),
+    ).fetchone()
+    if not attempt or now >= attempt["reset_at"]:
+        connection.execute(
+            "INSERT INTO security_attempts (scope, address, count, reset_at) VALUES (?, ?, 1, ?) "
+            "ON CONFLICT(scope, address) DO UPDATE SET count = 1, reset_at = excluded.reset_at",
+            ("login_account", normalized_id, now + 900),
+        )
+    else:
+        next_count = min(5, attempt["count"] + 1)
+        connection.execute(
+            "UPDATE security_attempts SET count = ? WHERE scope = ? AND address = ?",
+            (next_count, "login_account", normalized_id),
+        )
+    connection.commit()
+    connection.close()
 
 
 def clear_failed_logins(staff_id=""):
-    """Clear failed attempts for the successful Staff ID and source IP."""
-    address = request.remote_addr or "unknown"
+    """Clear failed attempts after successful login for this Staff ID."""
     normalized_id = staff_id.strip().upper()
     connection = get_db()
     connection.execute(
-        "DELETE FROM security_attempts WHERE (scope = ? AND address = ?) OR (scope = ? AND address = ?)",
-        ("login_account", normalized_id, "login_ip", address),
+        "DELETE FROM security_attempts WHERE scope = ? AND address = ?",
+        ("login_account", normalized_id),
     )
     connection.commit()
     connection.close()

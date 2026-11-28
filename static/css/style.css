@@ -289,6 +289,13 @@ html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
   .table-responsive { width: 100%; }
 }
 
+/* Login and success feedback */
+.alert-success { border: 1px solid #198754; border-left: 4px solid #198754; background: #f2fff7; color: #146c43; }
+.alert-danger { border: 1px solid #dc3545; border-left: 4px solid #dc3545; background: #fff5f5; color: #b02a37; }
+.login-message { margin: 0 0 16px; border: 1px solid; border-radius: 6px; padding: 12px 14px; font-size: 0.875rem; font-weight: 500; line-height: 1.45; }
+.login-message-error { border-color: #dc3545; background: #fff5f5; color: #b02a37; }
+.login-message-success { border-color: #198754; background: #f2fff7; color: #146c43; }
+
 @media (min-width: 992px) {
   #mainNav { width: auto; flex-basis: auto; }
   .navbar .container { flex-wrap: nowrap; }
