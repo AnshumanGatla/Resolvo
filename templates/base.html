@@ -39,14 +39,27 @@
                         {% endif %}
                     </div>
                 </div>
+                <div class="dropdown nav-dropdown ms-2">
+                    <button class="nav-menu-button dropdown-toggle" type="button" id="quickMenuButton" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Open navigation options">
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end nav-dropdown-menu" aria-labelledby="quickMenuButton">
+                        <li><a class="dropdown-item {% if active_page == 'home' %}active{% endif %}" href="{{ url_for('home') }}">Home</a></li>
+                        <li><a class="dropdown-item {% if active_page == 'submit' %}active{% endif %}" href="{{ url_for('submit_request') }}">Submit Request</a></li>
+                        <li><a class="dropdown-item {% if active_page == 'track' %}active{% endif %}" href="{{ url_for('track_ticket') }}">Track Ticket</a></li>
+                        <li><a class="dropdown-item {% if active_page == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Staff Login</a></li>
+                    </ul>
+                </div>
             </div>
         </nav>
     </header>
 
     <main class="container page-content">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}{% for category, message in messages %}<div class="alert {{ 'alert-success' if category == 'success' else 'alert-danger' }}" role="alert">{{ message }}</div>{% endfor %}{% endif %}
-        {% endwith %}
+        {% if request.endpoint != 'login' %}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}{% for category, message in messages %}<div class="alert {{ 'alert-success' if category == 'success' else 'alert-danger' }}" role="alert">{{ message }}</div>{% endfor %}{% endif %}
+            {% endwith %}
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 

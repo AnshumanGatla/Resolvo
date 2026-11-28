@@ -10,6 +10,13 @@
     <section class="card login-card">
         <form id="staff-login-form" method="post" action="{{ url_for('login') }}" autocomplete="off">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="login-message {{ 'login-message-success' if category == 'success' else 'login-message-error' }}" role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
             <div class="login-field">
                 <label for="staff_id">Staff ID</label>
                 <input class="form-control" id="staff_id" name="staff_id" value="" autocomplete="off" required>

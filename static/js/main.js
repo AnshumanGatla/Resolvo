@@ -66,15 +66,37 @@ window.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Validate that tracking includes a reference or requester email.
+// Close the three-dot menu after an option is selected.
+document.querySelectorAll('.nav-dropdown-menu .dropdown-item').forEach(function (item) {
+    item.addEventListener('click', function () {
+        const menu = document.getElementById('quickMenuButton');
+        if (menu) menu.setAttribute('aria-expanded', 'false');
+    });
+});
+
+// Remove temporary login and status messages after a few seconds.
+window.addEventListener('DOMContentLoaded', function () {
+    const temporaryMessages = document.querySelectorAll('.login-message, main.page-content > .alert');
+    temporaryMessages.forEach(function (message) {
+        window.setTimeout(function () {
+            message.style.transition = 'opacity 180ms ease';
+            message.style.opacity = '0';
+            window.setTimeout(function () {
+                if (message.parentNode) message.parentNode.removeChild(message);
+            }, 200);
+        }, 8000);
+    });
+});
+
+// Validate that tracking includes both required values.
 const trackForm = document.getElementById('track-form');
 if (trackForm) {
     trackForm.addEventListener('submit', function (event) {
         const reference = document.getElementById('reference');
         const requesterEmail = document.getElementById('requester_email');
-        if ((!reference || !reference.value.trim()) && (!requesterEmail || !requesterEmail.value.trim())) {
+        if (!reference || !reference.value.trim() || !requesterEmail || !requesterEmail.value.trim()) {
             event.preventDefault();
-            alert('Enter a ticket reference or requester email.');
+            alert('Enter both the ticket reference and requester email.');
         }
     });
 }

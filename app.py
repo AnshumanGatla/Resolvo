@@ -236,12 +236,14 @@ def login():
         return redirect(url_for("dashboard"))
 
     if request.method == "POST":
-        if login_is_limited():
-            flash("Too many login attempts. Please try again after 15 minutes.", "error")
-            return render_template("login.html", active_page="login")
-
         staff_id = request.form.get("staff_id", "").strip().upper()
         password = request.form.get("password", "")
+
+        lock_remaining = login_lock_remaining(staff_id)
+        if lock_remaining:
+            flash("Login temporarily locked. Try again in " + format_lockout_time(lock_remaining) + ".", "error")
+            return render_template("login.html", active_page="login")
+
         connection = get_db()
         user = connection.execute("SELECT * FROM users WHERE upper(staff_id) = ?", (staff_id,)).fetchone()
         connection.close()
@@ -252,13 +254,14 @@ def login():
             session["name"] = user["name"]
             session["role"] = user["role"]
             session["staff_id"] = user["staff_id"]
-            flash("Welcome, " + user["name"] + ".", "success")
-            clear_failed_logins()
+            clear_failed_logins(staff_id)
+            flash("Login successful. Welcome, " + user["name"] + ".", "success")
             if user["role"] == "admin":
                 return redirect(url_for("dashboard"))
             return redirect(url_for("my_tickets"))
+
         flash("Incorrect Staff ID or password.", "error")
-        record_failed_login()
+        record_failed_login(staff_id)
 
     return render_template("login.html", active_page="login")
 
@@ -424,6 +427,78 @@ def technician_ticket(ticket_id):
     return render_template("technician/detail.html", active_page="my_tickets", ticket=ticket, notes=notes)
 
 
+def get_attempt_status(scope, address):
+    """Return (count, reset_time) or None for a persistent attempt record."""
+    now = int(time.time())
+    connection = get_db()
+    attempt = connection.execute(
+        "SELECT count, reset_at FROM security_attempts WHERE scope = ? AND address = ?",
+        (scope, address),
+    ).fetchone()
+    if attempt and now >= attempt["reset_at"]:
+        connection.execute(
+            "DELETE FROM security_attempts WHERE scope = ? AND address = ?",
+            (scope, address),
+        )
+        connection.commit()
+        connection.close()
+        return None
+    connection.close()
+    if attempt:
+        return attempt["count"], attempt["reset_at"]
+    return None
+
+
+def login_lock_remaining(staff_id):
+    """Return remaining seconds if this Staff ID or IP is locked."""
+    address = request.remote_addr or "unknown"
+    normalized_id = staff_id.strip().upper()
+    now = int(time.time())
+
+    account_attempt = get_attempt_status("login_account", normalized_id)
+    ip_attempt = get_attempt_status("login_ip", address)
+
+    for attempt in (account_attempt, ip_attempt):
+        if attempt and attempt[0] >= 5:
+            return max(1, attempt[1] - now)
+    return 0
+
+
+def format_lockout_time(seconds):
+    """Format a remaining lockout in simple minutes and seconds."""
+    minutes = seconds // 60
+    remaining_seconds = seconds % 60
+    if minutes:
+        return f"{minutes} minute{'s' if minutes != 1 else ''}"
+    return f"{remaining_seconds} second{'s' if remaining_seconds != 1 else ''}"
+
+
+def record_failed_login(staff_id):
+    """Record failed login attempts for both the Staff ID and source IP."""
+    address = request.remote_addr or "unknown"
+    normalized_id = staff_id.strip().upper()
+    record_failed_attempt("login_account", 900, normalized_id)
+    record_failed_attempt("login_ip", 900, address)
+
+
+def clear_failed_logins(staff_id=""):
+    """Clear failed attempts for the successful Staff ID and source IP."""
+    address = request.remote_addr or "unknown"
+    normalized_id = staff_id.strip().upper()
+    connection = get_db()
+    connection.execute(
+        "DELETE FROM security_attempts WHERE (scope = ? AND address = ?) OR (scope = ? AND address = ?)",
+        ("login_account", normalized_id, "login_ip", address),
+    )
+    connection.commit()
+    connection.close()
+
+
+def login_is_limited(staff_id=""):
+    """Check whether Staff ID or IP is temporarily locked."""
+    return bool(login_lock_remaining(staff_id))
+
+
 def is_attempt_limited(scope, window_seconds=900, maximum=5):
     """Check a persistent attempt counter for the current IP address."""
     address = request.remote_addr or "unknown"
@@ -445,9 +520,10 @@ def is_attempt_limited(scope, window_seconds=900, maximum=5):
     return bool(attempt and attempt["count"] >= maximum)
 
 
-def record_failed_attempt(scope, window_seconds=900):
+def record_failed_attempt(scope, window_seconds=900, address=None):
     """Record one failed attempt in SQLite so it survives restarts."""
-    address = request.remote_addr or "unknown"
+    if address is None:
+        address = request.remote_addr or "unknown"
     now = int(time.time())
     connection = get_db()
     attempt = connection.execute(
@@ -469,9 +545,10 @@ def record_failed_attempt(scope, window_seconds=900):
     connection.close()
 
 
-def clear_failed_attempts(scope):
-    """Clear failed attempts after a successful login or ticket match."""
-    address = request.remote_addr or "unknown"
+def clear_failed_attempts(scope, address=None):
+    """Clear failed attempts after a successful match."""
+    if address is None:
+        address = request.remote_addr or "unknown"
     connection = get_db()
     connection.execute(
         "DELETE FROM security_attempts WHERE scope = ? AND address = ?",
@@ -479,21 +556,6 @@ def clear_failed_attempts(scope):
     )
     connection.commit()
     connection.close()
-
-
-def login_is_limited():
-    """Check whether this IP has exceeded five recent login attempts."""
-    return is_attempt_limited("login")
-
-
-def record_failed_login():
-    """Record one failed login attempt in the persistent database."""
-    record_failed_attempt("login", 900)
-
-
-def clear_failed_logins():
-    """Clear failed login attempts after a successful login."""
-    clear_failed_attempts("login")
 
 
 def tracking_is_limited():

@@ -170,7 +170,29 @@ textarea.form-control { min-height: 120px; }
 .email-match-ticket:last-child { border-bottom: 0; padding-bottom: 0; }
 .email-match-ticket h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
 
+/* Three-dot navigation menu */
+.nav-dropdown { position: relative; }
+.nav-menu-button { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); }
+.nav-menu-button::after { display: none; }
+.nav-menu-button:hover, .nav-menu-button:focus, .nav-menu-button[aria-expanded="true"] { border-color: var(--primary); background: var(--tint); color: var(--primary-dark); }
+.nav-menu-button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--tint); }
+.nav-dropdown-menu { min-width: 210px; max-width: calc(100vw - 24px); margin-top: 8px !important; padding: 6px; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(23, 33, 43, 0.12); }
+.nav-dropdown-menu .dropdown-item { border-radius: 5px; padding: 9px 12px; color: var(--text); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+.nav-dropdown-menu .dropdown-item:hover, .nav-dropdown-menu .dropdown-item:focus { background: var(--tint); color: var(--primary-dark); }
+.nav-dropdown-menu .dropdown-item.active { background: var(--primary); color: var(--card); }
+
+/* Login feedback */
+.login-message { margin: 0 0 16px; border-radius: 6px; border: 1px solid; padding: 12px 14px; font-size: 0.875rem; font-weight: 500; line-height: 1.45; }
+.login-message-error { border-color: #dc3545; background: #fff5f5; color: #b02a37; }
+.login-message-success { border-color: #198754; background: #f2fff7; color: #146c43; }
+
 /* Responsive submit form */
 @media (max-width: 767.98px) {
   .form-card, .submit-page-header, .inner-page-header { width: 100%; }
+}
+
+@media (max-width: 991.98px) {
+  .navbar .container { position: relative; }
+  .nav-dropdown { margin-left: auto; }
+  .nav-dropdown-menu { position: absolute; right: 0; left: auto; }
 }
