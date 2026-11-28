@@ -1,15 +1,3 @@
-// Open or close the mobile navigation menu.
-const menuButton = document.querySelector('.menu-toggle');
-const navLinks = document.querySelector('.nav-links');
-
-if (menuButton && navLinks) {
-    menuButton.addEventListener('click', function () {
-        const isOpen = navLinks.classList.toggle('open');
-        menuButton.setAttribute('aria-expanded', String(isOpen));
-        menuButton.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
-    });
-}
-
 // Toggle a password input and switch the Bootstrap eye icon.
 function togglePassword(button) {
     const input = document.getElementById(button.dataset.passwordToggle);
@@ -66,14 +54,6 @@ window.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Close the three-dot menu after an option is selected.
-document.querySelectorAll('.nav-dropdown-menu .dropdown-item').forEach(function (item) {
-    item.addEventListener('click', function () {
-        const menu = document.getElementById('quickMenuButton');
-        if (menu) menu.setAttribute('aria-expanded', 'false');
-    });
-});
-
 // Remove temporary login and status messages after a few seconds.
 window.addEventListener('DOMContentLoaded', function () {
     const temporaryMessages = document.querySelectorAll('.login-message, main.page-content > .alert');
@@ -98,5 +78,27 @@ if (trackForm) {
             event.preventDefault();
             alert('Enter both the ticket reference and requester email.');
         }
+    });
+}
+
+// Keep the shared mobile hamburger menu open and close it after link selection.
+const mainNav = document.getElementById('mainNav');
+const hamburgerButton = document.querySelector('.navbar-toggler');
+
+if (mainNav && hamburgerButton) {
+    mainNav.addEventListener('shown.bs.collapse', function () {
+        hamburgerButton.setAttribute('aria-expanded', 'true');
+        hamburgerButton.setAttribute('aria-label', 'Close navigation menu');
+    });
+    mainNav.addEventListener('hidden.bs.collapse', function () {
+        hamburgerButton.setAttribute('aria-expanded', 'false');
+        hamburgerButton.setAttribute('aria-label', 'Open navigation menu');
+    });
+    mainNav.querySelectorAll('a.nav-link').forEach(function (link) {
+        link.addEventListener('click', function () {
+            if (window.innerWidth < 992 && window.bootstrap && window.bootstrap.Collapse) {
+                window.bootstrap.Collapse.getOrCreateInstance(mainNav).hide();
+            }
+        });
     });
 }
