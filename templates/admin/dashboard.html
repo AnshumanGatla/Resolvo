@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Resolvo{% endblock %}
+{% block content %}
+<div class="inner-page-header">
+    <h1 class="page-title">Admin Dashboard</h1>
+    <p>Review ticket volume and open recent requests.</p>
+</div>
+
+<div class="row g-4 mb-4 stats-grid">
+    {% for status, count in counts.items() %}
+    <div class="col-xl-3 col-md-6"><article class="stat-card"><span>{{ status }}</span><strong>{{ count }}</strong></article></div>
+    {% endfor %}
+</div>
+
+<div class="section-heading mb-4"><h2 class="section-title">Recent Tickets</h2><a class="btn btn-secondary" href="{{ url_for('all_tickets') }}">View All Tickets</a></div>
+
+<section class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle"><thead><tr><th>Reference</th><th>Ticket</th><th>Priority</th><th>Status</th></tr></thead>
+            <tbody>{% for ticket in tickets[:8] %}<tr><td>{{ ticket.reference }}</td><td>{{ ticket.title }}</td><td>{{ ticket.priority }}</td><td><span class="status {{ status_class(ticket.status) }}">{{ ticket.status }}</span></td></tr>{% else %}<tr><td colspan="4" class="empty-text">No tickets have been submitted.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

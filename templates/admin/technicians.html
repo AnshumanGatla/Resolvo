@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Technicians - Resolvo{% endblock %}
+{% block content %}
+<div class="inner-page-header">
+    <a class="back-link" href="{{ url_for('dashboard') }}">&larr; Back to Dashboard</a>
+    <h1 class="page-title">Technicians</h1>
+    <p>Add technician accounts and review the current staff list.</p>
+</div>
+<div class="row g-4">
+    <section class="col-lg-5">
+        <div class="card">
+            <h2 class="section-title mb-4">Add Technician</h2>
+            <form method="post">
+                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
+                    <label for="name">Name <span>*</span></label>
+                    <input class="form-control" id="name" name="name" required>
+                </div>
+                <div class="field">
+                    <label for="staff_id">Staff ID <span>*</span></label>
+                    <input class="form-control" id="staff_id" name="staff_id" autocomplete="off" required>
+                </div>
+                <div class="field">
+                    <label for="password">Temporary Password <span>*</span></label>
+                    <div class="password-wrap">
+                        <input class="form-control" id="password" name="password" type="password" minlength="6"
+                            autocomplete="new-password" required>
+                        <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password"
+                            aria-pressed="false"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <button class="btn btn-primary submit-button" type="submit">Add Technician</button>
+            </form>
+        </div>
+    </section>
+    <section class="col-lg-7">
+        <div class="card table-card">
+            <h2 class="section-title px-3 pt-3">Technician Accounts</h2>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Staff ID</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for technician in technicians %}
+                        <tr>
+                            <td>{{ technician.name }}</td>
+                            <td>{{ technician.staff_id }}</td>
+                            <td>
+                                <form method="post" onsubmit="return confirm('Remove this technician account?');">
+                                    <input type="hidden" name="action" value="remove">
+                                    <input type="hidden" name="technician_id" value="{{ technician.id }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-secondary" type="submit">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="empty-text">No technicians added yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

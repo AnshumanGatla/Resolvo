@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Submit Request - Resolvo{% endblock %}
+{% block content %}
+<div class="inner-page-header">
+    <a class="back-link" href="{{ url_for('home') }}">&larr; Back to Home</a>
+    <h1 class="page-title">Submit a Request</h1>
+    <p>Provide the details needed for the IT Help Desk to review and process your request.</p>
+</div>
+<section class="card form-card">
+    <form id="submit-ticket-form" method="post" action="{{ url_for('submit_request') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-4">
+            <div class="col-md-6 field"><label for="name">Name <span>*</span></label><input class="form-control" id="name" name="name" value="{{ form.name or '' }}" required></div>
+            <div class="col-md-6 field"><label for="email">Email <span>*</span></label><input class="form-control" id="email" name="email" type="email" value="{{ form.email or '' }}" autocomplete="email" required aria-describedby="email-error"><small id="email-error" class="field-error" role="alert"></small></div>
+            <div class="col-md-6 field"><label for="department">Department <span>*</span></label><input class="form-control" id="department" name="department" value="{{ form.department or '' }}" required></div>
+            <div class="col-md-6 field"><label for="category">Category <span>*</span></label><select class="form-select" id="category" name="category" required><option value="">Select a category</option>{% for item in ['Hardware','Software','Network','Account','Email','Service Request','Other'] %}<option {% if form.category == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="col-12 field"><label for="title">Title <span>*</span></label><input class="form-control" id="title" name="title" value="{{ form.title or '' }}" required></div>
+            <div class="col-12 field"><label for="description">Description <span>*</span></label><textarea class="form-control" id="description" name="description" rows="6" required>{{ form.description or '' }}</textarea></div>
+            <div class="col-md-6 field"><label for="priority">Priority <span>*</span></label><select class="form-select" id="priority" name="priority" required>{% for item in ['Low','Medium','High','Critical'] %}<option {% if form.priority == item or (not form.priority and item == 'Medium') %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+        </div>
+        <button class="btn btn-primary submit-button" type="submit">Submit Ticket</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local databases
+*.db
+*.sqlite3
+instance/*.db
+
+*.sqlite
+*.sqlite-*
+*.db-*
+*.bak
+*.backup
+backups/
+
+
+# Virtual environments
+venv/
+.venv/
+
+# IDE and temporary files
+.vscode/
+*.log

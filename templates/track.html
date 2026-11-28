@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Track Ticket - Resolvo{% endblock %}
+{% block content %}
+<div class="inner-page-header">
+    <a class="back-link" href="{{ url_for('home') }}">&larr; Back to Home</a>
+    <h1 class="page-title">Track Ticket</h1>
+    <p>Enter a ticket reference or your registered requester email.</p>
+</div>
+
+<section class="card search-card mb-4">
+    <form id="track-form" method="post" action="{{ url_for('track_ticket') }}" class="track-search-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="track-field"><label for="reference">Ticket Reference</label><input class="form-control" id="reference" name="reference" value="{{ reference }}" autocomplete="off"></div>
+        <div class="track-field"><label for="requester_email">Requester Email</label><input class="form-control" id="requester_email" name="requester_email" type="email" value="{{ requester_email }}" autocomplete="email"></div>
+        <button class="btn btn-primary track-search-button" type="submit">Search</button>
+    </form>
+</section>
+
+{% if tickets %}
+<section class="card detail-card mb-4">
+    <h2 class="section-title mb-4">Tickets for this requester</h2>
+    {% for matched in tickets %}
+    <article class="email-match-ticket">
+        <div class="detail-header"><div><p class="eyebrow">{{ matched.reference }}</p><h3>{{ matched.title }}</h3></div><span class="status {{ status_class(matched.status) }}">{{ matched.status }}</span></div>
+        <div class="row g-3 detail-grid"><div class="col-md-4"><span>Category</span><strong>{{ matched.category }}</strong></div><div class="col-md-4"><span>Priority</span><strong>{{ matched.priority }}</strong></div><div class="col-md-4"><span>Submitted</span><strong>{{ matched.created_at }}</strong></div></div>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if ticket %}
+<section class="card detail-card mb-4">
+    <div class="detail-header">
+        <div><p class="eyebrow">{{ ticket.reference }}</p><h2>{{ ticket.title }}</h2></div>
+        <span class="status {{ status_class(ticket.status) }}">{{ ticket.status }}</span>
+    </div>
+    <div class="row g-4 detail-grid">
+        <div class="col-md-3"><span>Category</span><strong>{{ ticket.category }}</strong></div>
+        <div class="col-md-3"><span>Priority</span><strong>{{ ticket.priority }}</strong></div>
+        <div class="col-md-3"><span>Department</span><strong>{{ ticket.department }}</strong></div>
+        <div class="col-md-3"><span>Submitted</span><strong>{{ ticket.created_at }}</strong></div>
+    </div>
+    <div class="description-block"><h3>Description</h3><p>{{ ticket.description }}</p></div>
+    {% if ticket.resolution %}<div class="description-block"><h3>Resolution Details</h3><p>{{ ticket.resolution }}</p></div>{% endif %}
+</section>
+
+<section class="card lifecycle-card mb-4">
+    <h2 class="section-title">Ticket Lifecycle</h2>
+    <div class="lifecycle" aria-label="Ticket status lifecycle">
+        {% for item in ['Open','Assigned','In Progress','Resolved','Closed'] %}
+        <div class="lifecycle-step {% if ticket.status == item %}current{% endif %}"><span></span><small>{{ item }}</small></div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card progress-card">
+    <h2 class="section-title">Progress Notes</h2>
+    {% if notes %}
+    <div class="timeline">
+        {% for note in notes %}
+        <article class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><strong>{{ note.author }}</strong><time>{{ note.created_at }}</time><p>{{ note.note }}</p></div></article>
+        {% endfor %}
+    </div>
+    {% else %}<p class="small-muted">No progress notes have been added.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

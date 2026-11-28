@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.reference }} - Resolvo{% endblock %}
+{% block content %}
+<div class="inner-page-header">
+    <a class="back-link" href="{{ url_for('my_tickets') }}">&larr; Back to My Assigned Tickets</a>
+    <h1 class="page-title">Ticket Details</h1>
+    <p>Review the request and record the current status, resolution or progress update.</p>
+</div>
+
+<section class="card ticket-detail-card mb-4">
+    <div class="detail-header"><div><p class="eyebrow">{{ ticket.reference }}</p><h2>{{ ticket.title }}</h2></div><span class="status {{ status_class(ticket.status) }}">{{ ticket.status }}</span></div>
+    <div class="row g-4 detail-grid">
+        <div class="col-md-4"><span>Requester</span><strong>{{ ticket.requester_name }}</strong></div>
+        <div class="col-md-4"><span>Email</span><strong>{{ ticket.requester_email }}</strong></div>
+        <div class="col-md-4"><span>Department</span><strong>{{ ticket.department }}</strong></div>
+        <div class="col-md-4"><span>Category</span><strong>{{ ticket.category }}</strong></div>
+        <div class="col-md-4"><span>Priority</span><strong>{{ ticket.priority }}</strong></div>
+    </div>
+    <div class="description-block"><h3>Description</h3><p>{{ ticket.description }}</p></div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-7"><section class="card update-card"><h2 class="section-title mb-4">Update Ticket</h2><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="work-field"><label for="status">Ticket Status</label><select class="form-select" id="status" name="status" required>{% for item in ['Assigned','In Progress','Resolved','Closed'] %}<option {% if ticket.status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div><div class="work-field"><label for="resolution">Resolution Details</label><textarea class="form-control" id="resolution" name="resolution" rows="4" placeholder="Describe how the issue was resolved">{{ ticket.resolution or '' }}</textarea></div><div class="work-field"><label for="note">Progress Note</label><textarea class="form-control" id="note" name="note" rows="4" placeholder="Add an update"></textarea></div><button class="btn btn-primary save-button" type="submit">Save Update</button></form></section></div>
+    <div class="col-lg-5"><section class="card notes-card"><h2 class="section-title mb-4">Progress Notes</h2>{% for note in notes %}<article class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><strong>{{ note.author }}</strong><time>{{ note.created_at }}</time><p>{{ note.note }}</p></div></article>{% else %}<p class="small-muted">No progress notes have been added.</p>{% endfor %}</section></div>
+</div>
+{% endblock %}

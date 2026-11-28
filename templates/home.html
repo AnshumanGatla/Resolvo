@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Home - Resolvo{% endblock %}
+{% block content %}
+<section class="hero-card row g-4 align-items-center mb-4">
+    <div class="col-lg-7 hero-copy">
+        <p class="eyebrow">IT Help Desk</p>
+        <h1>Report and track IT issues</h1>
+        <p class="hero-description">Submit a request and follow its progress until it is resolved.</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{{ url_for('submit_request') }}">Submit Request</a>
+            <a class="btn btn-secondary" href="{{ url_for('track_ticket') }}">Track Ticket</a>
+            <a class="home-login-link" href="{{ url_for('login') }}">Staff Login</a>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <article class="sample-ticket" aria-label="Illustrative ticket example">
+            <div class="sample-ticket-header"><span>Sample ticket</span><span class="status assigned">Assigned</span></div>
+            <p class="sample-reference">RES-0001</p>
+            <h2>Wi-Fi not working</h2>
+            <dl><dt>Requester</dt><dd>Anshuman</dd></dl>
+            <dl><dt>Email</dt><dd>abc@gmail.com</dd></dl>
+        </article>
+    </div>
+</section>
+
+<section class="py-5">
+    <h2 class="section-title mb-4">How it works</h2>
+    <div class="row g-4">
+        <div class="col-lg-3 col-md-6"><article class="process-card"><i class="bi bi-pencil-square"></i><h3>Submit</h3><p>Send an incident or service request with the relevant details.</p></article></div>
+        <div class="col-lg-3 col-md-6"><article class="process-card"><i class="bi bi-person-check"></i><h3>Assign</h3><p>An administrator assigns the request to a technician.</p></article></div>
+        <div class="col-lg-3 col-md-6"><article class="process-card"><i class="bi bi-tools"></i><h3>Resolve</h3><p>The technician investigates and records the resolution.</p></article></div>
+        <div class="col-lg-3 col-md-6"><article class="process-card"><i class="bi bi-search"></i><h3>Track</h3><p>Requesters follow progress using the ticket reference.</p></article></div>
+    </div>
+</section>
+
+<section class="py-5">
+    <h2 class="section-title mb-4">Who uses Resolvo</h2>
+    <div class="row g-4">
+        <div class="col-md-4"><article class="role-card"><h3>Requesters</h3><ul><li>Submit IT requests</li><li>Receive a ticket reference</li><li>Track request status</li></ul></article></div>
+        <div class="col-md-4"><article class="role-card"><h3>Administrators</h3><ul><li>Review all tickets</li><li>Set priority and assignment</li><li>Manage technician accounts</li></ul></article></div>
+        <div class="col-md-4"><article class="role-card"><h3>Technicians</h3><ul><li>View assigned tickets</li><li>Update progress and status</li><li>Record resolutions</li></ul></article></div>
+    </div>
+</section>
+
+<section class="notice-bar">
+    <p>Need IT support? Submit a request for assistance.</p>
+    <a class="btn btn-primary" href="{{ url_for('submit_request') }}">Submit Request</a>
+</section>
+{% endblock %}
