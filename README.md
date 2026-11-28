@@ -17,14 +17,11 @@ Resolvo is a beginner-friendly full-stack IT support application built with Flas
 
 Open -> Assigned -> In Progress -> Resolved -> Closed
 
-## Default Admin Account
+## Initial Administrator Setup
 
-The first run creates this account automatically:
+On a new database, set `RESOLVO_ADMIN_PASSWORD` securely before starting the app. `app.py` creates the initial administrator account using that environment variable. Existing administrator accounts and passwords are not changed.
 
-- Staff ID: `ADMIN01`
-- Password: Set securely with `RESOLVO_ADMIN_PASSWORD`; for a new database, leave it unset to receive a generated first-run password in the server output.
-
-Staff log in with their Staff ID instead of email. Never commit the password or secret value to GitHub.
+Do not commit the password, `SECRET_KEY`, or `.env` files.
 
 ## Run Locally on Windows
 
@@ -72,6 +69,6 @@ SQLite works for a small demonstration but Render's local disk is not permanent.
 
 ## Daily Use
 
-- Requesters submit requests on **Submit Request** and track them using references such as `RES-0001`.
+- Requesters submit requests on **Submit Request** and track their tickets with both the ticket reference and registered requester email.
 - Administrators can assign technicians, change priority, manage staff accounts, and filter tickets.
 - Technicians can update statuses, add progress notes, and record resolutions only for their assigned tickets.

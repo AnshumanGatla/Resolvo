@@ -4,29 +4,17 @@
 <div class="inner-page-header">
     <a class="back-link" href="{{ url_for('home') }}">&larr; Back to Home</a>
     <h1 class="page-title">Track Ticket</h1>
-    <p>Enter a ticket reference or your registered requester email.</p>
+    <p>Enter both the ticket reference and registered requester email.</p>
 </div>
 
 <section class="card search-card mb-4">
     <form id="track-form" method="post" action="{{ url_for('track_ticket') }}" class="track-search-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="track-field"><label for="reference">Ticket Reference</label><input class="form-control" id="reference" name="reference" value="{{ reference }}" autocomplete="off"></div>
-        <div class="track-field"><label for="requester_email">Requester Email</label><input class="form-control" id="requester_email" name="requester_email" type="email" value="{{ requester_email }}" autocomplete="email"></div>
+        <div class="track-field"><label for="reference">Ticket Reference</label><input class="form-control" id="reference" name="reference" value="{{ reference }}" autocomplete="off" required></div>
+        <div class="track-field"><label for="requester_email">Requester Email</label><input class="form-control" id="requester_email" name="requester_email" type="email" value="{{ requester_email }}" autocomplete="email" required></div>
         <button class="btn btn-primary track-search-button" type="submit">Search</button>
     </form>
 </section>
-
-{% if tickets %}
-<section class="card detail-card mb-4">
-    <h2 class="section-title mb-4">Tickets for this requester</h2>
-    {% for matched in tickets %}
-    <article class="email-match-ticket">
-        <div class="detail-header"><div><p class="eyebrow">{{ matched.reference }}</p><h3>{{ matched.title }}</h3></div><span class="status {{ status_class(matched.status) }}">{{ matched.status }}</span></div>
-        <div class="row g-3 detail-grid"><div class="col-md-4"><span>Category</span><strong>{{ matched.category }}</strong></div><div class="col-md-4"><span>Priority</span><strong>{{ matched.priority }}</strong></div><div class="col-md-4"><span>Submitted</span><strong>{{ matched.created_at }}</strong></div></div>
-    </article>
-    {% endfor %}
-</section>
-{% endif %}
 
 {% if ticket %}
 <section class="card detail-card mb-4">

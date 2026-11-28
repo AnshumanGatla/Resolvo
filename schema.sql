@@ -33,3 +33,11 @@ CREATE TABLE IF NOT EXISTS ticket_notes (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS security_attempts (
+    scope TEXT NOT NULL,
+    address TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    reset_at INTEGER NOT NULL,
+    PRIMARY KEY (scope, address)
+);

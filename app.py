@@ -29,7 +29,6 @@ app.config["SESSION_COOKIE_SECURE"] = production_mode
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 csrf = CSRFProtect(app)
-login_attempts = {}
 
 
 def get_db():
@@ -182,58 +181,43 @@ def submit_request():
 
 @app.route("/track", methods=["GET", "POST"])
 def track_ticket():
-    """Let a requester search by reference or exact registered email."""
-    reference = request.args.get("reference", "").strip().upper()
-    requester_email = request.args.get("requester_email", "").strip().lower()
-    ticket = None
-    tickets = []
-    notes = []
-
+    """Look up a ticket only with both its reference and requester email."""
     if request.method == "POST":
         reference = request.form.get("reference", "").strip().upper()
         requester_email = request.form.get("requester_email", "").strip().lower()
+    else:
+        reference = request.args.get("reference", "").strip().upper()
+        requester_email = request.args.get("requester_email", "").strip().lower()
 
-        if not reference and not requester_email:
-            flash("Enter a ticket reference or requester email.", "error")
-        elif reference:
+    ticket = None
+    notes = []
+
+    should_search = request.method == "POST" or bool(reference and requester_email)
+
+    if should_search:
+        if not reference or not requester_email:
+            if request.method == "POST":
+                flash("Enter both the ticket reference and requester email.", "error")
+        elif not is_valid_email(requester_email):
+            flash("No ticket matches that reference and requester email.", "error")
+            record_failed_attempt("track", 900)
+        elif tracking_is_limited():
+            flash("Too many tracking attempts. Please try again after 15 minutes.", "error")
+        else:
             connection = get_db()
             ticket = connection.execute(
-                "SELECT * FROM tickets WHERE upper(reference) = ?", (reference,)
+                "SELECT * FROM tickets WHERE upper(reference) = ? AND lower(requester_email) = ?",
+                (reference, requester_email),
             ).fetchone()
-            if ticket and requester_email:
-                if ticket["requester_email"].strip().lower() != requester_email:
-                    ticket = None
-                    flash("No ticket matches that reference and requester email.", "error")
             if ticket:
                 notes = connection.execute(
                     "SELECT * FROM ticket_notes WHERE ticket_id = ? ORDER BY created_at DESC", (ticket["id"],)
                 ).fetchall()
-            elif not requester_email:
-                flash("No ticket was found with that reference.", "error")
-            connection.close()
-        elif requester_email:
-            if not is_valid_email(requester_email):
-                flash("Enter a valid requester email address.", "error")
+                clear_failed_attempts("track")
             else:
-                connection = get_db()
-                tickets = connection.execute(
-                    "SELECT * FROM tickets WHERE lower(requester_email) = ? ORDER BY created_at DESC",
-                    (requester_email,),
-                ).fetchall()
-                connection.close()
-                if not tickets:
-                    flash("No tickets were found for that requester email.", "error")
-
-    if reference and request.method != "POST":
-        connection = get_db()
-        ticket = connection.execute(
-            "SELECT * FROM tickets WHERE upper(reference) = ?", (reference,)
-        ).fetchone()
-        if ticket:
-            notes = connection.execute(
-                "SELECT * FROM ticket_notes WHERE ticket_id = ? ORDER BY created_at DESC", (ticket["id"],)
-            ).fetchall()
-        connection.close()
+                flash("No ticket matches that reference and requester email.", "error")
+                record_failed_attempt("track", 900)
+            connection.close()
 
     return render_template(
         "track.html",
@@ -241,7 +225,6 @@ def track_ticket():
         reference=reference,
         requester_email=requester_email,
         ticket=ticket,
-        tickets=tickets,
         notes=notes,
     )
 
@@ -441,33 +424,81 @@ def technician_ticket(ticket_id):
     return render_template("technician/detail.html", active_page="my_tickets", ticket=ticket, notes=notes)
 
 
+def is_attempt_limited(scope, window_seconds=900, maximum=5):
+    """Check a persistent attempt counter for the current IP address."""
+    address = request.remote_addr or "unknown"
+    now = int(time.time())
+    connection = get_db()
+    attempt = connection.execute(
+        "SELECT count, reset_at FROM security_attempts WHERE scope = ? AND address = ?",
+        (scope, address),
+    ).fetchone()
+    if attempt and now >= attempt["reset_at"]:
+        connection.execute(
+            "DELETE FROM security_attempts WHERE scope = ? AND address = ?",
+            (scope, address),
+        )
+        connection.commit()
+        connection.close()
+        return False
+    connection.close()
+    return bool(attempt and attempt["count"] >= maximum)
+
+
+def record_failed_attempt(scope, window_seconds=900):
+    """Record one failed attempt in SQLite so it survives restarts."""
+    address = request.remote_addr or "unknown"
+    now = int(time.time())
+    connection = get_db()
+    attempt = connection.execute(
+        "SELECT count, reset_at FROM security_attempts WHERE scope = ? AND address = ?",
+        (scope, address),
+    ).fetchone()
+    if not attempt or now >= attempt["reset_at"]:
+        connection.execute(
+            "INSERT INTO security_attempts (scope, address, count, reset_at) VALUES (?, ?, 1, ?) "
+            "ON CONFLICT(scope, address) DO UPDATE SET count = 1, reset_at = excluded.reset_at",
+            (scope, address, now + window_seconds),
+        )
+    else:
+        connection.execute(
+            "UPDATE security_attempts SET count = count + 1 WHERE scope = ? AND address = ?",
+            (scope, address),
+        )
+    connection.commit()
+    connection.close()
+
+
+def clear_failed_attempts(scope):
+    """Clear failed attempts after a successful login or ticket match."""
+    address = request.remote_addr or "unknown"
+    connection = get_db()
+    connection.execute(
+        "DELETE FROM security_attempts WHERE scope = ? AND address = ?",
+        (scope, address),
+    )
+    connection.commit()
+    connection.close()
+
+
 def login_is_limited():
     """Check whether this IP has exceeded five recent login attempts."""
-    key = request.remote_addr or "unknown"
-    attempt = login_attempts.get(key)
-    if not attempt:
-        return False
-    count, reset_time = attempt
-    if time.monotonic() >= reset_time:
-        login_attempts.pop(key, None)
-        return False
-    return count >= 5
+    return is_attempt_limited("login")
 
 
 def record_failed_login():
-    """Record one failed login attempt for the current IP address."""
-    key = request.remote_addr or "unknown"
-    attempt = login_attempts.get(key)
-    now = time.monotonic()
-    if not attempt or now >= attempt[1]:
-        login_attempts[key] = (1, now + 900)
-    else:
-        login_attempts[key] = (attempt[0] + 1, attempt[1])
+    """Record one failed login attempt in the persistent database."""
+    record_failed_attempt("login", 900)
 
 
 def clear_failed_logins():
     """Clear failed login attempts after a successful login."""
-    login_attempts.pop(request.remote_addr or "unknown", None)
+    clear_failed_attempts("login")
+
+
+def tracking_is_limited():
+    """Check whether this IP has exceeded five recent tracking attempts."""
+    return is_attempt_limited("track")
 
 
 with app.app_context():
